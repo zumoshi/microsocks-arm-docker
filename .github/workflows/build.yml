@@ -1,0 +1,96 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Containerfile
+      - .github/workflows/build.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU (arm64)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: podman version
+        run: podman version
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Resolve upstream microsocks master SHA
+        run: |
+          sha=$(curl -sf -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            https://api.github.com/repos/rofl0r/microsocks/commits/master | jq -r .sha)
+          if [ ${#sha} -lt 7 ]; then
+            echo "failed to resolve upstream master SHA"
+            exit 1
+          fi
+          echo "MICROSOCKS_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Build arm64 image
+        run: |
+          set -o pipefail
+          podman build --platform linux/arm64 \
+            --build-arg MICROSOCKS_SHA="$MICROSOCKS_SHA" \
+            -f Containerfile \
+            -t ghcr.io/${{ github.repository }}:arm64 \
+            . 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Smoke test - SOCKS round-trip via generate_204
+        run: |
+          set -o pipefail
+          {
+          podman run -d --name microsocks-smoketest \
+            -p 127.0.0.1:11080:1080 \
+            ghcr.io/${{ github.repository }}:arm64
+
+          code=000
+          for i in $(seq 1 20); do
+            sleep 1
+            code=$(curl -s -o /dev/null -w '%{http_code}' \
+              --connect-timeout 5 --max-time 10 \
+              --socks5-hostname 127.0.0.1:11080 \
+              http://connectivitycheck.gstatic.com/generate_204 || true)
+            [ "$code" = "204" ] && break
+          done
+
+          echo "--- container log ---"
+          podman logs microsocks-smoketest || true
+          podman rm -f microsocks-smoketest || true
+
+          if [ "$code" != "204" ]; then
+            echo "Smoke test failed: expected 204 through the proxy, got $code"
+            exit 1
+          fi
+          echo "Smoke test passed: 204 through the SOCKS proxy"
+          } 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+          exit "${PIPESTATUS[0]}"
+
+      - name: Push image
+        if: success()
+        run: podman push ghcr.io/${{ github.repository }}:arm64
+
+      - name: Push build log to ci-logs branch
+        if: always()
+        run: |
+          mkdir -p /tmp/logpush && cd /tmp/logpush
+          git init -q
+          git config user.email "ci@example.com"
+          git config user.name "ci-bot"
+          cp "$GITHUB_WORKSPACE/build.log" . 2>/dev/null || echo "no build.log produced" > build.log
+          git add build.log
+          git commit -q -m "build log $(date -u +%FT%TZ)"
+          git branch -M ci-logs
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
