@@ -6,6 +6,7 @@ on:
     paths:
       - Containerfile
       - .github/workflows/build.yml
+      - renovate.json
   workflow_dispatch: {}
 
 permissions:
@@ -16,10 +17,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up QEMU (arm64)
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm64
 
@@ -29,12 +30,11 @@ jobs:
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Resolve upstream microsocks master SHA
+      - name: Read the pinned upstream microsocks SHA
         run: |
-          sha=$(curl -sf -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            https://api.github.com/repos/rofl0r/microsocks/commits/master | jq -r .sha)
-          if [ ${#sha} -lt 7 ]; then
-            echo "failed to resolve upstream master SHA"
+          sha=$(sed -n 's/^ARG MICROSOCKS_SHA=\([0-9a-f]\{40\}\)$/\1/p' Containerfile)
+          if [ ${#sha} -ne 40 ]; then
+            echo "no pinned MICROSOCKS_SHA in Containerfile"
             exit 1
           fi
           echo "MICROSOCKS_SHA=$sha" >> "$GITHUB_ENV"
@@ -43,7 +43,9 @@ jobs:
         run: |
           set -o pipefail
           podman build --platform linux/arm64 \
-            --build-arg MICROSOCKS_SHA="$MICROSOCKS_SHA" \
+            --layers \
+            --cache-from ghcr.io/${{ github.repository }}/cache \
+            --cache-to ghcr.io/${{ github.repository }}/cache \
             -f Containerfile \
             -t ghcr.io/${{ github.repository }}:arm64 \
             . 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
@@ -80,7 +82,11 @@ jobs:
 
       - name: Push image
         if: success()
-        run: podman push ghcr.io/${{ github.repository }}:arm64
+        # :arm64 is what RouterOS pulls; the upstream-commit tag keeps older builds available for rollback.
+        run: |
+          podman tag ghcr.io/${{ github.repository }}:arm64 ghcr.io/${{ github.repository }}:arm64-${MICROSOCKS_SHA::12}
+          podman push ghcr.io/${{ github.repository }}:arm64
+          podman push ghcr.io/${{ github.repository }}:arm64-${MICROSOCKS_SHA::12}
 
       - name: Push build log to ci-logs branch
         if: always()
