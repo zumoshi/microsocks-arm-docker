@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Upstream microsocks commit in the Containerfile",
+      "managerFilePatterns": ["/^Containerfile$/"],
+      "matchStrings": ["ARG MICROSOCKS_SHA=(?<currentDigest>[a-f0-9]{40})"],
+      "depNameTemplate": "microsocks",
+      "packageNameTemplate": "https://github.com/rofl0r/microsocks",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "description": "Alpine build image in the Containerfile ARG",
+      "managerFilePatterns": ["/^Containerfile$/"],
+      "matchStrings": ["ARG ALPINE_IMAGE=(?<depName>[a-z]+):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
