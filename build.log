@@ -1,0 +1,47 @@
+[1/2] STEP 1/4: FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS build
+Resolved "alpine" as an alias (/etc/containers/registries.conf.d/shortnames.conf)
+Trying to pull docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc...
+Getting image source signatures
+Copying blob sha256:9da433b04da59ef99c04cb4adb18de4b272fa6f5116efa4eb779876d95e50f39
+Copying config sha256:1c3ba173e3fb1617630b113a9388a568220cb505b52e5b356d637105925ea999
+Writing manifest to image destination
+[1/2] STEP 2/4: ARG MICROSOCKS_SHA
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:00af98f727a12c57e1ee3cf41bde6adc78242e6de098b58b876e6a1f510b3a4e:00af98f727a12c57e1ee3cf41bde6adc78242e6de098b58b876e6a1f510b3a4e
+--> Using cache 8f915fbc7e82eca55d0dea7334b22f85421660ad6f42767634716dde1d198a60
+--> 8f915fbc7e82
+[1/2] STEP 3/4: RUN apk add --no-cache build-base curl file
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:3933ae09537d2ce12693c918cecf92d6357beb3d1f5ccc03dbe8f28a1019bcb4:3933ae09537d2ce12693c918cecf92d6357beb3d1f5ccc03dbe8f28a1019bcb4
+--> Using cache b70a4fd065b3b75a9c8857031c139ae466fbfabb4ae74deaf75bc4a4ffe25d13
+--> b70a4fd065b3
+[1/2] STEP 4/4: RUN test -n "${MICROSOCKS_SHA}"  && curl -fL "https://github.com/rofl0r/microsocks/archive/${MICROSOCKS_SHA}.tar.gz" | tar xz -C /tmp  && cd "/tmp/microsocks-${MICROSOCKS_SHA}"  && make CFLAGS="-static -Wall -std=c99" LDFLAGS="-static"  && strip microsocks  && file microsocks  && file microsocks | grep -q static  && cp microsocks /microsocks
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:9c91ad8b2080146a761dc499da98fbe7138437796d7b2dceff7720270e9054e3:9c91ad8b2080146a761dc499da98fbe7138437796d7b2dceff7720270e9054e3
+--> Using cache 6a43c2c606806bbf45bba228e8a4b7a50a0ffdc299b3dea220c525ecef68541c
+--> 6a43c2c60680
+[2/2] STEP 1/5: FROM scratch
+[2/2] STEP 2/5: ARG MICROSOCKS_SHA
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:87e04d96db279ce221b442c5fc6e0b4945f7a78bf2e5a5f146e0cf71b2fc352c:87e04d96db279ce221b442c5fc6e0b4945f7a78bf2e5a5f146e0cf71b2fc352c
+--> Using cache 6c62d065bc87060df2121575f2ac70aaae47756eded8508679cc81b9a8023ff9
+--> 6c62d065bc87
+[2/2] STEP 3/5: LABEL org.opencontainers.image.title="microsocks"       org.opencontainers.image.description="Static arm64 build of rofl0r/microsocks for RouterOS containers"       org.opencontainers.image.revision="${MICROSOCKS_SHA}"       org.opencontainers.image.source="https://github.com/rofl0r/microsocks"
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:08131c41f70cd94f1057977fe69e3fdfc37f79f0901be76fe34f52a6a8c006f3:08131c41f70cd94f1057977fe69e3fdfc37f79f0901be76fe34f52a6a8c006f3
+--> Using cache 8dd76b3df0c631d392fe80e21171f8e142422ca596e457fa320f2804103c4890
+--> 8dd76b3df0c6
+[2/2] STEP 4/5: COPY --from=build /microsocks /microsocks
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:8e295c0807b8053561cbfac99c393f067625b58adf98a28d73cfa0f7e57be982:8e295c0807b8053561cbfac99c393f067625b58adf98a28d73cfa0f7e57be982
+--> Using cache 290cd88f3aa094bf61a0225d567d505ac1425b324f6c0aa5d3edd2cdb10bdd8b
+--> 290cd88f3aa0
+[2/2] STEP 5/5: ENTRYPOINT ["/microsocks", "-p", "1080"]
+--> Cache pulled from remote ghcr.io/zumoshi/microsocks-arm-docker/cache:5c0a3936c4093e0ce94843bbe987bd14005d670483d01d2636b308d91c6d132e:5c0a3936c4093e0ce94843bbe987bd14005d670483d01d2636b308d91c6d132e
+--> Using cache bf90d157f666a40a957474ff58b5a9a9341cbdd2bf98d36da3cd476bb4fa7e24
+[2/2] COMMIT ghcr.io/zumoshi/microsocks-arm-docker:arm64
+--> bf90d157f666
+Successfully tagged ghcr.io/zumoshi/microsocks-arm-docker:arm64
+Successfully tagged ghcr.io/zumoshi/microsocks-arm-docker/cache:5c0a3936c4093e0ce94843bbe987bd14005d670483d01d2636b308d91c6d132e
+bf90d157f666a40a957474ff58b5a9a9341cbdd2bf98d36da3cd476bb4fa7e24
+WARNING: image platform (linux/arm64) does not match the expected platform (linux/amd64)
+04d8e7bcfe536970b9cb395107c359ad16a0c3d26960109cc6871db6b12a4664
+--- container log ---
+client[4] 10.1.0.106: connected to connectivitycheck.gstatic.com:80
+time="2026-12-11T21:18:45Z" level=warning msg="StopSignal SIGTERM failed to stop container microsocks-smoketest in 10 seconds, resorting to SIGKILL"
+microsocks-smoketest
+Smoke test passed: 204 through the SOCKS proxy
