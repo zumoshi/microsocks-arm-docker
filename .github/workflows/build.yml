@@ -7,6 +7,12 @@ on:
       - Containerfile
       - .github/workflows/build.yml
       - renovate.json
+  # Build and smoke-test only; a PR pushes the build cache but no image and no log.
+  pull_request:
+    paths:
+      - Containerfile
+      - .github/workflows/build.yml
+      - renovate.json
   workflow_dispatch: {}
 
 permissions:
@@ -81,7 +87,7 @@ jobs:
           exit "${PIPESTATUS[0]}"
 
       - name: Push image
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         # :arm64 is what RouterOS pulls; the upstream-commit tag keeps older builds available for rollback.
         run: |
           podman tag ghcr.io/${{ github.repository }}:arm64 ghcr.io/${{ github.repository }}:arm64-${MICROSOCKS_SHA::12}
@@ -89,7 +95,7 @@ jobs:
           podman push ghcr.io/${{ github.repository }}:arm64-${MICROSOCKS_SHA::12}
 
       - name: Push build log to ci-logs branch
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: |
           mkdir -p /tmp/logpush && cd /tmp/logpush
           git init -q
