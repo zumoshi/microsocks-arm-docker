@@ -1,4 +1,4 @@
-ARG ALPINE_IMAGE=alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+ARG ALPINE_IMAGE=alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # Upstream rofl0r/microsocks commit to build; Renovate bumps it (renovate.json).
 ARG MICROSOCKS_SHA=add78bb65b3bd10c4cd48dc4933b2b12cfb1616c
 
